@@ -1,161 +1,144 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import MesaCard from "./components/MesaCard"
+import MesaView from "./components/MesaView"
+import Modal from "./components/Modal"
+import { cardapio } from "./data/cardapio"
 
 function App() {
 
-  // 🔹 ESTADO DAS MESAS
-  const [mesas, setMesas] = useState([
-    { id: 1, pedidos: [] },
-    { id: 2, pedidos: [] },         
-   { id: 3, pedidos: [] },
-   { id: 4, pedidos: [] },
-   { id: 5, pedidos: [] },
-   { id: 6, pedidos: [] },
-   { id: 7, pedidos: [] },
-   { id: 8, pedidos: [] },
+  // 🔹 ESTADO DAS MESAS (com LocalStorage)
+  const [mesas, setMesas] = useState(() => {
+    const saved = localStorage.getItem("mesas")
+    return saved
+      ? JSON.parse(saved)
+      : [
+          { id: 1, pedidos: [] },
+          { id: 2, pedidos: [] },
+          { id: 3, pedidos: [] }
+        ]
+  })
 
-    { id: 3, pedidos: [] }
-  ])
-
-  // 🔹 MESA SELECIONADA (ID)
   const [mesaSelecionada, setMesaSelecionada] = useState(null)
-
-  // 🔹 CONTROLE DO MODAL
   const [modalAberto, setModalAberto] = useState(false)
 
-  // 🔹 CARDÁPIO
-  const cardapio = [
-    { id: 1, nome: "Hambúrguer", preco: 10 },
-    { id: 2, nome: "Batata Frita", preco: 5 },
-    { id: 3, nome: "Refrigerante", preco: 4 },
-    { id: 4, nome: "Sorvete", preco: 6 }
-  ]
+  // 🔥 NOVO: categoria ativa
+  const [categoriaAtiva, setCategoriaAtiva] = useState("entrada")
 
-  // 🔹 ENCONTRAR MESA ATUAL
+  // 🔹 salvar no localStorage
+  useEffect(() => {
+    localStorage.setItem("mesas", JSON.stringify(mesas))
+  }, [mesas])
+
   const mesaAtual = mesas.find(m => m.id === mesaSelecionada)
 
-  // 🔹 ADICIONAR PEDIDO
+  // 🔹 adicionar pedido
   function adicionarPedido(item) {
-    const novasMesas = mesas.map((mesa) => {
-      if (mesa.id === mesaSelecionada) {
-        return {
-          ...mesa,
-          pedidos: [...mesa.pedidos, item]
-        }
-      }
-      return mesa
-    })
-
-    setMesas(novasMesas)
+    setMesas(mesas.map(m =>
+      m.id === mesaSelecionada
+        ? { ...m, pedidos: [...m.pedidos, item] }
+        : m
+    ))
   }
 
-  // 🔹 CALCULAR TOTAL
+  // 🔹 remover pedido
+  function removerPedido(index) {
+    setMesas(mesas.map(m =>
+      m.id === mesaSelecionada
+        ? { ...m, pedidos: m.pedidos.filter((_, i) => i !== index) }
+        : m
+    ))
+  }
+
+  // 🔹 fechar conta
+  function fecharConta() {
+    if (!window.confirm("Fechar conta?")) return
+
+    setMesas(mesas.map(m =>
+      m.id === mesaSelecionada
+        ? { ...m, pedidos: [] }
+        : m
+    ))
+
+    setMesaSelecionada(null)
+  }
+
+  // 🔹 total
   function calcularTotal(pedidos) {
-    return pedidos.reduce((total, item) => total + item.preco, 0)
+    return pedidos.reduce((t, i) => t + i.preco, 0)
   }
+
+  // 🔥 NOVO: filtrar por categoria
+  const itensFiltrados = cardapio.filter(
+    item => item.categoria === categoriaAtiva
+  )
 
   return (
-    <div style={{ padding: 20, fontFamily: "Arial" }}>
+    <div style={{ padding: 20 }}>
       <h1>🍽️ Restaurante</h1>
 
-      {/* 🔹 TELA DE MESAS */}
       {!mesaSelecionada ? (
-        <div>
-          <h2>Selecione uma mesa</h2>
-
-          {mesas.map((mesa) => (
-            <button
+        <div style={{ display: "flex", gap: 10 }}>
+          {mesas.map(mesa => (
+            <MesaCard
               key={mesa.id}
-              onClick={() => setMesaSelecionada(mesa.id)}
-              style={{
-                margin: 10,
-                padding: 20,
-                fontSize: 18,
-                cursor: "pointer"
-              }}
-            >
-              Mesa {mesa.id}
-            </button>
+              mesa={mesa}
+              onSelect={setMesaSelecionada}
+            />
           ))}
         </div>
       ) : (
-        /* 🔹 TELA DA MESA */
-        <div>
-          <button onClick={() => setMesaSelecionada(null)}>
-            ⬅ Voltar
-          </button>
-
-          <h2>Mesa {mesaAtual.id}</h2>
-
-          <h3>Pedidos</h3>
-
-          {mesaAtual.pedidos.length === 0 && <p>Nenhum pedido ainda</p>}
-
-          <ul>
-            {mesaAtual.pedidos.map((pedido, index) => (
-              <li key={index}>
-                {pedido.nome} - €{pedido.preco}
-              </li>
-            ))}
-          </ul>
-
-          <h3>Total: €{calcularTotal(mesaAtual.pedidos)}</h3>
-
-          <button
-            onClick={() => setModalAberto(true)}
-            style={{ marginTop: 10, padding: 10 }}
-          >
-            ➕ Adicionar Item
-          </button>
-        </div>
+        <MesaView
+          mesa={mesaAtual}
+          onBack={() => setMesaSelecionada(null)}
+          onAdd={() => setModalAberto(true)}
+          onRemove={removerPedido}
+          onFecharConta={fecharConta}
+          calcularTotal={calcularTotal}
+        />
       )}
 
-      {/* 🔥 MODAL */}
+      {/* 🔥 MODAL COM ABAS */}
       {modalAberto && (
-        <div style={styles.overlay}>
-          <div style={styles.modal}>
-            <h2>Cardápio</h2>
+        <Modal onClose={() => setModalAberto(false)}>
+          <h2>Cardápio</h2>
 
-            {cardapio.map((item) => (
-              <div key={item.id} style={{ margin: 10 }}>
-                <button
-                  onClick={() => {
-                    adicionarPedido(item)
-                  }}
-                >
-                  {item.nome} - €{item.preco}
-                </button>
-              </div>
-            ))}
+          {/* 🔹 ABAS */}
+          <div style={{ marginBottom: 10 }}>
+            <button onClick={() => setCategoriaAtiva("entrada")}>
+              🍟 Entradas
+            </button>
 
-            <button onClick={() => setModalAberto(false)}>
-              ❌ Fechar
+            <button onClick={() => setCategoriaAtiva("prato")}>
+              🍔 Pratos
+            </button>
+
+            <button onClick={() => setCategoriaAtiva("bebida")}>
+              🥤 Bebidas
+            </button>
+
+            <button onClick={() => setCategoriaAtiva("sobremesa")}>
+              🍰 Sobremesas
             </button>
           </div>
-        </div>
+
+          {/* 🔹 ITENS FILTRADOS */}
+          {itensFiltrados.map(item => (
+            <button
+              key={item.id}
+              onClick={() => adicionarPedido(item)}
+              style={{
+                display: "block",
+                marginBottom: 5,
+                width: "100%"
+              }}
+            >
+              {item.nome} - €{item.preco}
+            </button>
+          ))}
+        </Modal>
       )}
     </div>
   )
-}
-
-// 🔹 ESTILOS DO MODAL
-const styles = {
-  overlay: {
-    position: "fixed",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    backgroundColor: "rgba(0,0,0,0.5)",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-  modal: {
-    background: "white",
-    padding: 20,
-    borderRadius: 10,
-    minWidth: 300
-  }
 }
 
 export default App
