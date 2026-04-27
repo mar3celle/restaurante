@@ -1,34 +1,12 @@
-function PedidoItem({ pedido, index, onRemover }) {
+function PedidoItem({ pedido, onRemove }) {
   return (
-    <div style={styles.pedidoItem}>
-      <span>
-        {pedido.nome} - €{pedido.preco}
-      </span>
-      <button
-        onClick={() => onRemover(index)}
-        style={styles.removeBtn}
-      >
+    <div className="pedido-item">
+      <span>{pedido.nome} - €{pedido.preco}</span>
+      <button className="btn btn-danger" onClick={onRemove}>
         ❌
       </button>
     </div>
   )
-}
-
-const styles = {
-  pedidoItem: {
-    display: "flex",
-    justifyContent: "space-between",
-    marginBottom: 5,
-    background: "#eee",
-    padding: 5,
-    borderRadius: 5
-  },
-  removeBtn: {
-    background: "red",
-    color: "white",
-    border: "none",
-    cursor: "pointer"
-  }
 }
 
 export default PedidoItem

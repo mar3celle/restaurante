@@ -1,24 +1,19 @@
-function MesaCard({ mesa, onSelecionar }) {
-  return (
-    <button
-      onClick={() => onSelecionar(mesa.id)}
-      style={styles.mesaCard}
-    >
-      <h2>Mesa {mesa.id}</h2>
-      <p>{mesa.pedidos.length} itens</p>
-    </button>
-  )
-}
+function MesaCard({ mesa, onSelect }) {
+  const ocupada = mesa.pedidos.length > 0
 
-const styles = {
-  mesaCard: {
-    background: "white",
-    padding: 20,
-    borderRadius: 10,
-    width: 150,
-    cursor: "pointer",
-    boxShadow: "0 2px 5px rgba(0,0,0,0.2)"
-  }
+  return (
+    <div
+      className={`card card--${ocupada ? "ocupada" : "livre"}`}
+      onClick={() => onSelect(mesa.id)}
+    >
+      <span className={`badge ${ocupada ? "badge--ocupada" : "badge--livre"}`}>
+        {ocupada ? "Ocupada" : "Livre"}
+      </span>
+
+      <h2 className="mesa-title">Mesa {mesa.id}</h2>
+      <p>{ocupada ? `${mesa.pedidos.length} ite${mesa.pedidos.length === 1 ? "m" : "ns"}` : "—"}</p>
+    </div>
+  )
 }
 
 export default MesaCard

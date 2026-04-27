@@ -1,37 +1,22 @@
-<Modal onClose={() => setModalAberto(false)}>
-  <h2>Cardápio</h2>
+function Modal({ children, onClose }) {
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        {children}
+        <button 
+          className="btn btn-dark" 
+          onClick={onClose}
+          style={{ 
+            width: "100%", 
+            marginTop: "16px",
+            padding: "12px"
+          }}
+        >
+          ✖️ Fechar
+        </button>
+      </div>
+    </div>
+  )
+}
 
-  {/* 🔹 ABAS */}
-  <div style={{ marginBottom: 10 }}>
-    <button onClick={() => setCategoriaAtiva("entrada")}>
-      🍟 Entradas
-    </button>
-
-    <button onClick={() => setCategoriaAtiva("prato")}>
-      🍔 Pratos
-    </button>
-
-    <button onClick={() => setCategoriaAtiva("bebida")}>
-      🥤 Bebidas
-    </button>
-
-    <button onClick={() => setCategoriaAtiva("sobremesa")}>
-      🍰 Sobremesas
-    </button>
-  </div>
-
-  {/* 🔹 ITENS FILTRADOS */}
-  {itensFiltrados.map(item => (
-    <button
-      key={item.id}
-      onClick={() => adicionarPedido(item)}
-      style={{
-        display: "block",
-        marginBottom: 5,
-        width: "100%"
-      }}
-    >
-      {item.nome} - €{item.preco}
-    </button>
-  ))}
-</Modal>
+export default Modal
